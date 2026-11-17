@@ -1,0 +1,28 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:5895949dfcdf308eb0cd31c950c93c14895c77f33fbedfecf1fa511ab1d4bcd2
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - org_knowledge_manager_pg_vol:/var/lib/postgresql
+    configs:
+      - source: pgvector_init
+        target: /docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: pg_isready -u postgres -d ${POSTGRES_DB}
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    
+volumes:
+  org_knowledge_manager_pg_vol:
+  
+configs:
+  pgvector_init:
+    content: |
+      CREATE EXTENSION IF NOT EXISTS vector;
