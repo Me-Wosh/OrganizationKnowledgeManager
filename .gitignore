@@ -159,3 +159,6 @@ fabric.properties
 
 # Editor-based HTTP Client
 http-client.private.env.json
+
+# Amazon S3 config
+s3.json

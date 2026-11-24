@@ -1,5 +1,5 @@
 services:
-  db:
+  postgres_db:
     image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:5895949dfcdf308eb0cd31c950c93c14895c77f33fbedfecf1fa511ab1d4bcd2
     environment:
       - POSTGRES_DB=${POSTGRES_DB}
@@ -13,14 +13,43 @@ services:
     ports:
       - "5432:5432"
     healthcheck:
-      test: pg_isready -u postgres -d ${POSTGRES_DB}
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "${POSTGRES_DB}"]
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 60s
-    
+      start_period: 30s
+
+  seaweedfs_s3:
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    volumes:
+      - org_knowledge_manager_s3_vol:/data
+      - ./OrganizationKnowledgeManager.Data/SeaweedFS/s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      - "8333:8333" # S3 API
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9333/cluster/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  
+  seaweedfs_s3_init:
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "s3.bucket.create -name=${S3Storage__BucketName}" | weed shell -master=seaweedfs_s3:9333 -filer=seaweedfs_s3:8888
+        echo "s3.bucket.list" | weed shell -master=seaweedfs_s3:9333 -filer=seaweedfs_s3:8888 | grep -q "${S3Storage__BucketName}"
+    depends_on:
+      seaweedfs_s3:
+        condition: service_healthy
+
 volumes:
   org_knowledge_manager_pg_vol:
+  org_knowledge_manager_s3_vol:
   
 configs:
   pgvector_init:

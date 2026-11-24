@@ -1,3 +1,5 @@
+using Serilog;
+
 namespace OrganizationKnowledgeManager.Backend.Configuration;
 
 public static class AppConfiguration
@@ -13,6 +15,7 @@ public static class AppConfiguration
                 app.UseExceptionHandler();
 
             app.UseHttpsRedirection();
+            app.UseSerilogRequestLogging();
             app.MapHealthChecks("/healthz");
             app.MapEndpoints();
         }

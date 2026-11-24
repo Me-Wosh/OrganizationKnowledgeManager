@@ -10,7 +10,9 @@ public static class EndpointsConfiguration
     {
         public void MapEndpoints()
         {
-            var api = app.MapGroup("/api");
+            var api = app.MapGroup("/api")
+                .DisableAntiforgery();
+
             api.AddEndpointFilter<ArdalisResultMapper>();
 
             var endpointGroups = Assembly.GetExecutingAssembly()

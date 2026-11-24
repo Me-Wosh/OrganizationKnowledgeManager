@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using OrganizationKnowledgeManager.Backend.Domain;
+using OrganizationKnowledgeManager.Backend.Domain.Documents;
 
 namespace OrganizationKnowledgeManager.Backend.Persistence;
 
 public class OrganizationKnowledgeManagerDbContext(DbContextOptions options) : DbContext(options)
 {
+    public DbSet<Document> Documents => Set<Document>();
+    
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(OrganizationKnowledgeManagerDbContext).Assembly);
