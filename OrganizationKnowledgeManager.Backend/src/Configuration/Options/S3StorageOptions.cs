@@ -1,4 +1,4 @@
-namespace OrganizationKnowledgeManager.Backend.Options;
+namespace OrganizationKnowledgeManager.Backend.Configuration.Options;
 
 public class S3StorageOptions
 {

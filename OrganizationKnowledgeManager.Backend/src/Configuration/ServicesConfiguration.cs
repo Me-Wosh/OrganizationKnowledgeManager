@@ -1,8 +1,12 @@
 using Amazon.Runtime;
 using Amazon.S3;
+using LLama;
+using LLama.Common;
 using Microsoft.EntityFrameworkCore;
+using OrganizationKnowledgeManager.Backend.Configuration.Options;
+using OrganizationKnowledgeManager.Backend.Features.Documents.Interfaces;
+using OrganizationKnowledgeManager.Backend.Infrastructure.LLama;
 using OrganizationKnowledgeManager.Backend.Middleware;
-using OrganizationKnowledgeManager.Backend.Options;
 using OrganizationKnowledgeManager.Backend.Persistence;
 using Serilog;
 
@@ -56,6 +60,35 @@ public static class ServicesConfiguration
                 
                 return new AmazonS3Client(credentials, s3Config);
             });
+
+            services.Configure<LLamaEmbeddingOptions>(builder.Configuration.GetRequiredSection("LLamaEmbedding"));
+            
+            services.AddSingleton(_ =>
+            {
+                var configSection = builder.Configuration.GetRequiredSection("LLamaEmbedding");
+
+                return new ModelParams(Path.Combine(builder.Environment.ContentRootPath, configSection["ModelPath"]!))
+                {
+                    Embeddings = true,
+                    ContextSize = 512,
+                    GpuLayerCount = int.Parse(configSection["GpuLayerCount"]!),
+                    Threads = int.Parse(configSection["MaxThreads"]!),
+                };
+            });
+            services.AddSingleton(sp => LLamaWeights.LoadFromFile(sp.GetRequiredService<ModelParams>()));
+            services.AddSingleton(_ =>
+            {
+                var configSection = builder.Configuration.GetRequiredSection("LLamaEmbedding");
+                var maxConcurrentRequests = int.Parse(configSection["MaxConcurrentRequests"]!);
+                return new SemaphoreSlim(maxConcurrentRequests, maxConcurrentRequests);
+            });
+            services.AddScoped(sp => 
+                new LLamaEmbedder(
+                    sp.GetRequiredService<LLamaWeights>(), 
+                    sp.GetRequiredService<ModelParams>()));
+            
+            services.AddSingleton<ITokenizer, LlamaTokenizer>();
+            services.AddScoped<IEmbeddingModel, LlamaEmbeddingModel>();
 
             services.Configure<S3StorageOptions>(builder.Configuration.GetRequiredSection("S3Storage"));
         }

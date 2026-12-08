@@ -1,6 +1,6 @@
 using Amazon.S3;
 using Microsoft.Extensions.Options;
-using OrganizationKnowledgeManager.Backend.Options;
+using OrganizationKnowledgeManager.Backend.Configuration.Options;
 using OrganizationKnowledgeManager.Backend.Persistence;
 
 namespace OrganizationKnowledgeManager.Backend.Features.Documents;

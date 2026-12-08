@@ -1,6 +1,7 @@
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Options;
+using OrganizationKnowledgeManager.Backend.Configuration.Options;
 using OrganizationKnowledgeManager.Backend.Domain.Documents;
 using OrganizationKnowledgeManager.Backend.Options;
 using OrganizationKnowledgeManager.Backend.Persistence;
@@ -21,7 +22,7 @@ public class UploadDocumentCommandHandler(
         
         try
         {
-            await using var inputStream = command.Document.OpenReadStream();    
+            await using var inputStream = command.Document.OpenReadStream();
 
             await s3.PutObjectAsync(new PutObjectRequest
             {
@@ -39,26 +40,26 @@ public class UploadDocumentCommandHandler(
 
         var document = Document.Create(command.Document.FileName, command.Document.ContentType);
 
-        if (document.IsSuccess)
+        if (!document.IsSuccess)
         {
-            await dbContext.Documents.AddAsync(document, cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Created(Unit.Value);
-        }
-
-        try
-        {
-            await s3.DeleteObjectAsync(new DeleteObjectRequest
+            try
             {
-                BucketName = s3StorageOptions.Value.BucketName,
-                Key = storageKey
-            }, cancellationToken);
-        }
-        catch (AmazonS3Exception exception)
-        {
-            logger.LogError(exception, "Failed to cleanup file after document metadata creation failed");
-        }
+                await s3.DeleteObjectAsync(new DeleteObjectRequest
+                {
+                    BucketName = s3StorageOptions.Value.BucketName,
+                    Key = storageKey
+                }, cancellationToken);
+            }
+            catch (AmazonS3Exception exception)
+            {
+                logger.LogError(exception, "Failed to cleanup file after document metadata creation failed");
+            }
 
-        return document.Map();
+            return document.Map();
+        }
+        
+        await dbContext.Documents.AddAsync(document, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Created(Unit.Value);
     }
 }
