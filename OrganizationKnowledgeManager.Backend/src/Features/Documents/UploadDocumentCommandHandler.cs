@@ -3,7 +3,7 @@ using Amazon.S3.Model;
 using Microsoft.Extensions.Options;
 using OrganizationKnowledgeManager.Backend.Configuration.Options;
 using OrganizationKnowledgeManager.Backend.Domain.Documents;
-using OrganizationKnowledgeManager.Backend.Options;
+using OrganizationKnowledgeManager.Backend.Features.Documents.Interfaces;
 using OrganizationKnowledgeManager.Backend.Persistence;
 
 namespace OrganizationKnowledgeManager.Backend.Features.Documents;
@@ -13,17 +13,26 @@ public record UploadDocumentCommand(IFormFile Document) : ICommand<Unit>;
 public class UploadDocumentCommandHandler(
     OrganizationKnowledgeManagerDbContext dbContext,
     IAmazonS3 s3,
+    IDocumentChunkingService documentChunkingService,
     IOptions<S3StorageOptions> s3StorageOptions,
     ILogger<UploadDocumentCommandHandler> logger) : ICommandHandler<UploadDocumentCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(UploadDocumentCommand command, CancellationToken cancellationToken)
     {
         var storageKey = command.Document.FileName;
+
+        await using var inputStream = command.Document.OpenReadStream();
         
+        var documentChunkingResult = await documentChunkingService.ChunkDocument(
+            inputStream,
+            command.Document.FileName,
+            cancellationToken);
+
+        if (!documentChunkingResult.IsSuccess)
+            return documentChunkingResult.Map();
+
         try
         {
-            await using var inputStream = command.Document.OpenReadStream();
-
             await s3.PutObjectAsync(new PutObjectRequest
             {
                 BucketName = s3StorageOptions.Value.BucketName,
@@ -38,7 +47,10 @@ public class UploadDocumentCommandHandler(
             return Result.CriticalError("Document upload failed");
         }
 
-        var document = Document.Create(command.Document.FileName, command.Document.ContentType);
+        var document = Document.Create(
+            command.Document.FileName,
+            command.Document.ContentType,
+            documentChunkingResult.Value);
 
         if (!document.IsSuccess)
         {

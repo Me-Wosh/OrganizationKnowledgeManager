@@ -15,7 +15,7 @@ public class DocumentConfigurationTests : EntityFrameworkTestBase
     public void Configure_SetsMaximumContentTypeColumnLength()
     {
         var contentType = GetProperty<Document>(nameof(Document.ContentType));
-        Assert.Equal(Document.MaxContentTypeLength, contentType!.GetMaxLength());
+        Assert.Equal(Document.MaxContentTypeLength, contentType.GetMaxLength());
     }
     
     [Fact]

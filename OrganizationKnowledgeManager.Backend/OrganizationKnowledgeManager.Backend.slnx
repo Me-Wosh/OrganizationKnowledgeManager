@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OrganizationKnowledgeManager.Backend.UnitTests/OrganizationKnowledgeManager.Backend.UnitTests.csproj" />
+    <Project Path="tests/OrganizationKnowledgeManager.Backend.IntegrationTests/OrganizationKnowledgeManager.Backend.IntegrationTests.csproj" />
   </Folder>
 </Solution>

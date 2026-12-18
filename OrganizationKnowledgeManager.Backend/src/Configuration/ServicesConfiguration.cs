@@ -1,14 +1,19 @@
 using Amazon.Runtime;
 using Amazon.S3;
+using ElBruno.MarkItDotNet;
 using LLama;
 using LLama.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.ML.Tokenizers;
 using OrganizationKnowledgeManager.Backend.Configuration.Options;
+using OrganizationKnowledgeManager.Backend.Domain.Documents;
 using OrganizationKnowledgeManager.Backend.Features.Documents.Interfaces;
+using OrganizationKnowledgeManager.Backend.Infrastructure.DocumentChunking;
 using OrganizationKnowledgeManager.Backend.Infrastructure.LLama;
 using OrganizationKnowledgeManager.Backend.Middleware;
 using OrganizationKnowledgeManager.Backend.Persistence;
 using Serilog;
+using LlamaTokenizer = OrganizationKnowledgeManager.Backend.Infrastructure.LLama.LlamaTokenizer;
 
 namespace OrganizationKnowledgeManager.Backend.Configuration;
 
@@ -37,7 +42,9 @@ public static class ServicesConfiguration
 
             services.AddDbContext<OrganizationKnowledgeManagerDbContext>(options =>
             {
-                options.UseNpgsql(builder.Configuration.GetConnectionString("OrganizationKnowledgeManagerDb"))
+                options.UseNpgsql(
+                        builder.Configuration.GetConnectionString("OrganizationKnowledgeManagerDb"),
+                        npgsqlOptions => npgsqlOptions.UseVector())
                     .UseSnakeCaseNamingConvention();
             });
 
@@ -61,6 +68,8 @@ public static class ServicesConfiguration
                 return new AmazonS3Client(credentials, s3Config);
             });
 
+            services.AddMarkItDotNet();
+            
             services.Configure<LLamaEmbeddingOptions>(builder.Configuration.GetRequiredSection("LLamaEmbedding"));
             
             services.AddSingleton(_ =>
@@ -70,7 +79,7 @@ public static class ServicesConfiguration
                 return new ModelParams(Path.Combine(builder.Environment.ContentRootPath, configSection["ModelPath"]!))
                 {
                     Embeddings = true,
-                    ContextSize = 512,
+                    ContextSize = DocumentChunk.ContextSize,
                     GpuLayerCount = int.Parse(configSection["GpuLayerCount"]!),
                     Threads = int.Parse(configSection["MaxThreads"]!),
                 };
@@ -86,9 +95,11 @@ public static class ServicesConfiguration
                 new LLamaEmbedder(
                     sp.GetRequiredService<LLamaWeights>(), 
                     sp.GetRequiredService<ModelParams>()));
-            
-            services.AddSingleton<ITokenizer, LlamaTokenizer>();
+
+            services.AddSingleton<Tokenizer, LlamaTokenizer>();
             services.AddScoped<IEmbeddingModel, LlamaEmbeddingModel>();
+            
+            services.AddScoped<IDocumentChunkingService, DocumentChunkingService>();
 
             services.Configure<S3StorageOptions>(builder.Configuration.GetRequiredSection("S3Storage"));
         }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using OrganizationKnowledgeManager.Backend.Persistence;
+using Pgvector;
 
 #nullable disable
 
@@ -17,9 +18,10 @@ namespace OrganizationKnowledgeManager.Backend.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("OrganizationKnowledgeManager.Backend.Domain.Documents.Document", b =>
@@ -63,6 +65,82 @@ namespace OrganizationKnowledgeManager.Backend.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AllowedRoles"), "gin");
 
                     b.ToTable("documents", (string)null);
+                });
+
+            modelBuilder.Entity("OrganizationKnowledgeManager.Backend.Domain.Documents.DocumentChunk", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<Guid[]>("AllowedRoles")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("allowed_roles");
+
+                    b.Property<int>("ChunkIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_index");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<Vector>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("vector(1024)")
+                        .HasColumnName("embedding");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_document_chunks");
+
+                    b.HasIndex("AllowedRoles")
+                        .HasDatabaseName("ix_document_chunks_allowed_roles");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AllowedRoles"), "gin");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_document_chunks_document_id");
+
+                    b.HasIndex("Embedding")
+                        .HasDatabaseName("ix_document_chunks_embedding");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_ip_ops" });
+
+                    b.ToTable("document_chunks", (string)null);
+                });
+
+            modelBuilder.Entity("OrganizationKnowledgeManager.Backend.Domain.Documents.DocumentChunk", b =>
+                {
+                    b.HasOne("OrganizationKnowledgeManager.Backend.Domain.Documents.Document", "Document")
+                        .WithMany("DocumentChunks")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_chunks_documents_document_id");
+
+                    b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("OrganizationKnowledgeManager.Backend.Domain.Documents.Document", b =>
+                {
+                    b.Navigation("DocumentChunks");
                 });
 #pragma warning restore 612, 618
         }
