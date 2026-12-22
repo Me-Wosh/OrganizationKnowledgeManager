@@ -1,10 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using OrganizationKnowledgeManager.Backend.Features.Documents.Interfaces;
 
-namespace OrganizationKnowledgeManager.Backend.IntegrationTests.Infrastructure.DocumentChunking;
+namespace OrganizationKnowledgeManager.Backend.IntegrationTests.Infrastructure.Documents;
 
-public class DocumentChunkingServiceTests(NoServicesWebApplicationFactory webApplicationFactory)
-    :  IClassFixture<NoServicesWebApplicationFactory>
+public class DocumentChunkingServiceTests(NoDockerServicesWebApplicationFactory webApplicationFactory)
+    :  IClassFixture<NoDockerServicesWebApplicationFactory>
 {
     [Fact]
     public async Task ChunkDocument_GivenSmallDocument_ReturnsOneChunk()
@@ -21,7 +21,7 @@ public class DocumentChunkingServiceTests(NoServicesWebApplicationFactory webApp
     }
     
     [Fact]
-    public async Task ChunkDocument_GivenDocumentWithMultipleHeadings_ChunksDocumentByHeading()
+    public async Task ChunkDocument_GivenDocumentWithMultipleHeadings_ChunksDocumentByHeadingAndAppendsHeadingContext()
     {
         const string fileName = "LargeDocument.md";
         var expectedHeadingContexts = new []
@@ -42,6 +42,8 @@ public class DocumentChunkingServiceTests(NoServicesWebApplicationFactory webApp
         Assert.Equal(4, documentChunks.Length);
         Assert.Equal(expectedHeadingContexts.Length, documentChunks.Length);
         Assert.All(documentChunks, (chunk, index) => Assert.StartsWith(expectedHeadingContexts[index], chunk.Content));
+        Assert.All(documentChunks, chunk => Assert.NotNull(chunk.Metadata?.HeadingContext));
+        Assert.All(documentChunks, (chunk, index) => Assert.Equal(expectedHeadingContexts[index], chunk.Metadata!.HeadingContext));
     }
     
     [Fact]

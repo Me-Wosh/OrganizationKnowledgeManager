@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace OrganizationKnowledgeManager.Backend.IntegrationTests;
 
 [Flags]
-public enum TestServices
+public enum TestDockerServices
 {
     None,
     PostgreSql,
@@ -16,19 +16,19 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>, IAsyncL
 {
     private readonly ComposeContainer? _composeContainer;
 
-    protected TestWebApplicationFactory(TestServices services)
+    protected TestWebApplicationFactory(TestDockerServices services)
     {
-        if (services.HasFlag(TestServices.None))
+        if (services.HasFlag(TestDockerServices.None))
             return;
         
         var builder = new ComposeBuilder("docker:cli")
             .WithComposeFile(
                 Path.Combine(CommonDirectoryPath.GetSolutionDirectory().DirectoryPath, "docker-compose.yaml"));
 
-        if (services.HasFlag(TestServices.PostgreSql))
+        if (services.HasFlag(TestDockerServices.PostgreSql))
             builder = AddPostgreSql(builder);
         
-        if (services.HasFlag(TestServices.SeaweedFs))
+        if (services.HasFlag(TestDockerServices.SeaweedFs))
             builder = AddSeaweedFs(builder);
         
         _composeContainer = builder.Build();
@@ -57,6 +57,6 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>, IAsyncL
     }
 }
 
-public class NoServicesWebApplicationFactory() : TestWebApplicationFactory(TestServices.None);
-public class PostgreSqlOnlyWebApplicationFactory() : TestWebApplicationFactory(TestServices.PostgreSql);
-public class SeaweedFsOnlyWebApplicationFactory() : TestWebApplicationFactory(TestServices.SeaweedFs);
+public class NoDockerServicesWebApplicationFactory() : TestWebApplicationFactory(TestDockerServices.None);
+public class PostgreSqlOnlyWebApplicationFactory() : TestWebApplicationFactory(TestDockerServices.PostgreSql);
+public class SeaweedFsOnlyWebApplicationFactory() : TestWebApplicationFactory(TestDockerServices.SeaweedFs);

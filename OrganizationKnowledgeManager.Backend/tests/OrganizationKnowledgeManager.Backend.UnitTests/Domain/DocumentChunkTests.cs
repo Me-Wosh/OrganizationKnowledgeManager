@@ -5,12 +5,16 @@ namespace OrganizationKnowledgeManager.Backend.UnitTests.Domain;
 public class DocumentChunkTests
 {
     [Fact]
-    public void Create_WithValidValues_CreatesDocumentChunk()
+    public void Create_GivenValidValues_CreatesDocumentChunk()
     {
         var embedding = new float[DocumentChunk.EmbeddingDimensions];
         embedding[0] = 0.5f;
 
-        var result = DocumentChunk.Create("chunk content", embedding, 3);
+        var result = DocumentChunk.Create(
+            "chunk content",
+            embedding,
+            3,
+            DocumentChunkMetadata.Create("heading context"));
 
         var documentChunk = result.Value;
 
@@ -19,10 +23,12 @@ public class DocumentChunkTests
         Assert.Equal(embedding, documentChunk.Embedding.ToArray());
         Assert.Equal(3, documentChunk.ChunkIndex);
         Assert.Empty(documentChunk.AllowedRoles);
+        Assert.NotNull(documentChunk.Metadata?.HeadingContext);
+        Assert.Equal("heading context", documentChunk.Metadata?.HeadingContext);
     }
 
     [Fact]
-    public void Create_WithEmptyContent_ReturnsInvalidResult()
+    public void Create_GivenEmptyContent_ReturnsInvalidResult()
     {
         var result = DocumentChunk.Create("  ", new float[DocumentChunk.EmbeddingDimensions], 0);
 
@@ -31,7 +37,7 @@ public class DocumentChunkTests
     }
 
     [Fact]
-    public void Create_WithContentLongerThanLimit_ReturnsInvalidResult()
+    public void Create_GivenContentLongerThanLimit_ReturnsInvalidResult()
     {
         var result = DocumentChunk.Create(
             new string('a', DocumentChunk.MaxContentLength + 1),
@@ -43,7 +49,7 @@ public class DocumentChunkTests
     }
 
     [Fact]
-    public void Create_WithIncorrectEmbeddingDimensions_ReturnsInvalidResult()
+    public void Create_GivenIncorrectEmbeddingDimensions_ReturnsInvalidResult()
     {
         var result = DocumentChunk.Create("chunk content", [], 0);
 
@@ -55,7 +61,7 @@ public class DocumentChunkTests
     [InlineData(float.NaN)]
     [InlineData(float.PositiveInfinity)]
     [InlineData(float.NegativeInfinity)]
-    public void Create_WithNonFiniteEmbeddingValue_ReturnsInvalidResult(float value)
+    public void Create_GivenNonFiniteEmbeddingValue_ReturnsInvalidResult(float value)
     {
         var embedding = new float[DocumentChunk.EmbeddingDimensions];
         embedding[0] = value;
@@ -67,7 +73,7 @@ public class DocumentChunkTests
     }
 
     [Fact]
-    public void Create_WithNegativeChunkIndex_ReturnsInvalidResult()
+    public void Create_GivenNegativeChunkIndex_ReturnsInvalidResult()
     {
         var result = DocumentChunk.Create(
             "chunk content",

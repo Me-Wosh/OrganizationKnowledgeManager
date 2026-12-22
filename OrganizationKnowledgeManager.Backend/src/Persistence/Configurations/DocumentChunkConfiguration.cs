@@ -26,5 +26,13 @@ public class DocumentChunkConfiguration : IEntityTypeConfiguration<DocumentChunk
         builder
             .HasIndex(documentChunk => documentChunk.AllowedRoles)
             .HasMethod("gin");
+
+        builder
+            .OwnsOne(documentChunk => documentChunk.Metadata, metadata =>
+            {
+                metadata
+                    .Property(m => m.HeadingContext)
+                    .HasMaxLength(DocumentChunkMetadata.MaxHeadingContextLength);
+            });
     }
 }

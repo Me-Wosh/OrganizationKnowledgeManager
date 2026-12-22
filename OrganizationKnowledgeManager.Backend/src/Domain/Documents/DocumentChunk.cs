@@ -13,29 +13,35 @@ public class DocumentChunk : BaseEntity
     
     private DocumentChunk() { }
 
-    private DocumentChunk(string content, Vector embedding, int chunkIndex)
+    private DocumentChunk(string content, Vector embedding, int chunkIndex, DocumentChunkMetadata? metadata = null)
     {
         Content = content;
         Embedding = embedding;
         ChunkIndex = chunkIndex;
+        Metadata = metadata;
     }
 
     public string Content { get; private set; } = null!;
     public Vector Embedding { get; private set; } = null!;
     public int ChunkIndex { get; private set; }
+    public DocumentChunkMetadata? Metadata { get; private set; }
 
     public Guid DocumentId { get; private set; }
     public Document Document { get; private set; } = null!;
     public IReadOnlyCollection<Guid> AllowedRoles => _allowedRoles;
 
-    public static Result<DocumentChunk> Create(string content, float[] embedding, int chunkIndex)
+    public static Result<DocumentChunk> Create(
+        string content,
+        float[] embedding,
+        int chunkIndex,
+        DocumentChunkMetadata? metadata = null)
     {
         var validationErrors = Validate(content, embedding, chunkIndex);
         
         if (validationErrors.Count > 0)
             return Result.Invalid(validationErrors);
 
-        return new DocumentChunk(content, new Vector(embedding), chunkIndex);
+        return new DocumentChunk(content, new Vector(embedding), chunkIndex, metadata);
     }
 
     private static List<ValidationError> Validate(string content, float[] embedding, int chunkIndex)

@@ -5,7 +5,7 @@ namespace OrganizationKnowledgeManager.Backend.UnitTests.Domain;
 public class DocumentTests
 {
     [Fact]
-    public void Create_WithValidValues_CreatesDocument()
+    public void Create_GivenValidValues_CreatesDocument()
     {
         var result = Document.Create(
             "guide.pdf",
@@ -23,7 +23,7 @@ public class DocumentTests
     }
 
     [Fact]
-    public void Create_WithEmptyValues_ReturnsBothValidationErrors()
+    public void Create_GivenEmptyValues_ReturnsBothValidationErrors()
     {
         var result = Document.Create("  ", " ", []);
 
@@ -32,7 +32,7 @@ public class DocumentTests
     }
 
     [Fact]
-    public void Create_WithFileNameLongerThanLimit_ReturnsInvalidResult()
+    public void Create_GivenFileNameLongerThanLimit_ReturnsInvalidResult()
     {
         var result = Document.Create(new string('a', Document.MaxFileNameLength + 1), "text/plain", []);
 
@@ -41,7 +41,7 @@ public class DocumentTests
     }
 
     [Fact]
-    public void Create_WithContentTypeLongerThanLimit_ReturnsInvalidResult()
+    public void Create_GivenContentTypeLongerThanLimit_ReturnsInvalidResult()
     {
         var result = Document.Create("guide.txt", new string('a', Document.MaxContentTypeLength + 1), []);
 

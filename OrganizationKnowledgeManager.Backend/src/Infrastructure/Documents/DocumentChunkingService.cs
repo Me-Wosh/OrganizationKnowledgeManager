@@ -5,7 +5,7 @@ using Microsoft.ML.Tokenizers;
 using OrganizationKnowledgeManager.Backend.Domain.Documents;
 using OrganizationKnowledgeManager.Backend.Features.Documents.Interfaces;
 
-namespace OrganizationKnowledgeManager.Backend.Infrastructure.DocumentChunking;
+namespace OrganizationKnowledgeManager.Backend.Infrastructure.Documents;
 
 public class DocumentChunkingService(
     MarkdownService markdownService,
@@ -59,8 +59,17 @@ public class DocumentChunkingService(
             
             var content = chunk.Content;
             var embedding = await embeddingModel.GetEmbeddingsAsync(content, cancellationToken);
+
+            var metadata = DocumentChunkMetadata.Create(chunk.Context);
+
+            if (!metadata.IsSuccess)
+                return metadata.Map();
             
-            var documentChunk = DocumentChunk.Create(content, embedding, index);
+            var documentChunk = DocumentChunk.Create(
+                content,
+                embedding,
+                index,
+                metadata);
             
             if (!documentChunk.IsSuccess)
                 return documentChunk.Map();

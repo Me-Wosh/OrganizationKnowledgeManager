@@ -135,7 +135,29 @@ namespace OrganizationKnowledgeManager.Backend.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_document_chunks_documents_document_id");
 
+                    b.OwnsOne("OrganizationKnowledgeManager.Backend.Domain.Documents.DocumentChunkMetadata", "Metadata", b1 =>
+                        {
+                            b1.Property<Guid>("DocumentChunkId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("HeadingContext")
+                                .HasMaxLength(1024)
+                                .HasColumnType("character varying(1024)")
+                                .HasColumnName("metadata_heading_context");
+
+                            b1.HasKey("DocumentChunkId");
+
+                            b1.ToTable("document_chunks");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentChunkId")
+                                .HasConstraintName("fk_document_chunks_document_chunks_id");
+                        });
+
                     b.Navigation("Document");
+
+                    b.Navigation("Metadata");
                 });
 
             modelBuilder.Entity("OrganizationKnowledgeManager.Backend.Domain.Documents.Document", b =>

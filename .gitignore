@@ -162,3 +162,6 @@ http-client.private.env.json
 
 # Amazon S3 config
 s3.json
+
+# Model files in LLama format
+*.gguf

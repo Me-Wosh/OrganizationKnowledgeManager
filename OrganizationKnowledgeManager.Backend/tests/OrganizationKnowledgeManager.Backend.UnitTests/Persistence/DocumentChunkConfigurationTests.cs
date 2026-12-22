@@ -42,4 +42,15 @@ public class DocumentChunkConfigurationTests : EntityFrameworkTestBase
 
         Assert.Equal("gin", rolesIndex.FindAnnotation("Npgsql:IndexMethod")?.Value);
     }
+    
+    [Fact]
+    public void Configure_SetsMaximumHeadingContextColumnLength()
+    {
+        var metadata = GetEntityType<DocumentChunk>()
+            .FindNavigation(nameof(DocumentChunk.Metadata))!
+            .TargetEntityType;
+        var headingContext = metadata.FindProperty(nameof(DocumentChunkMetadata.HeadingContext))!;
+
+        Assert.Equal(DocumentChunkMetadata.MaxHeadingContextLength, headingContext.GetMaxLength());
+    }
 }

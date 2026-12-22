@@ -3,10 +3,13 @@ using LLama;
 using LLama.Common;
 using LLama.Native;
 using Microsoft.ML.Tokenizers;
+using OrganizationKnowledgeManager.Backend.Configuration;
 
 namespace OrganizationKnowledgeManager.Backend.Infrastructure.LLama;
 
-public class LlamaTokenizer(LLamaWeights weights, ModelParams modelParams) : Tokenizer
+public class LlamaTokenizer(
+    [FromKeyedServices(ServiceKeys.EmbeddingWeights)] LLamaWeights weights,
+    [FromKeyedServices(ServiceKeys.EmbeddingModelParams)] ModelParams modelParams) : Tokenizer
 {
     protected override EncodeResults<EncodedToken> EncodeToTokens(
         string? text,
